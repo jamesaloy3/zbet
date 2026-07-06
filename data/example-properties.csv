@@ -1,0 +1,6 @@
+address,latitude,longitude,county,city,state,zip,property_type,bedroom_count,bathroom_count,square_footage,lot_size,year_built,last_sale_date,last_sale_price,assessed_value
+"742 Evergreen Terrace, Springfield, IL 62704",39.7817,-89.6501,Sangamon,Springfield,IL,62704,single_family,3,2,1650,7000,1965,2021-06-15,245000,230000
+"1010 Memory Lane, Portland, OR 97202",45.4979,-122.6402,Multnomah,Portland,OR,97202,single_family,4,2.5,2100,5000,1928,2020-04-01,615000,580000
+"55 Ocean View Dr, San Diego, CA 92109",32.7970,-117.2540,San Diego,San Diego,CA,92109,condo,2,2,1150,,2012,2022-08-20,875000,820000
+"3300 Maple Ave, Nashville, TN 37209",36.1520,-86.8500,Davidson,Nashville,TN,37209,townhouse,3,3,1800,,2018,2021-11-05,489000,455000
+"88 Prairie St, Boise, ID 83702",43.6300,-116.2100,Ada,Boise,ID,83702,single_family,3,2,1450,6200,1979,,,,315000

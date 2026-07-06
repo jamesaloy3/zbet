@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-ink-50 text-ink-900 antialiased;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus:ring-brand-500;
+  }
+  .btn-secondary {
+    @apply btn border border-ink-200 bg-white text-ink-800 hover:bg-ink-50 focus:ring-ink-300;
+  }
+  .btn-ghost {
+    @apply btn text-ink-700 hover:bg-ink-100;
+  }
+  .card {
+    @apply rounded-2xl border border-ink-200/70 bg-white shadow-card;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-700;
+  }
+  .stat-label {
+    @apply text-xs font-medium uppercase tracking-wide text-ink-500;
+  }
+  .stat-value {
+    @apply text-2xl font-bold text-ink-900;
+  }
+}
+
+/* Hide number input spinners for the range slider companion input. */
+input[type="range"] {
+  @apply h-2 w-full cursor-pointer appearance-none rounded-full bg-ink-200;
+}
+input[type="range"]::-webkit-slider-thumb {
+  @apply h-6 w-6 appearance-none rounded-full bg-brand-600 shadow-md;
+  margin-top: 0;
+}
+input[type="range"]::-moz-range-thumb {
+  @apply h-6 w-6 rounded-full border-0 bg-brand-600 shadow-md;
+}

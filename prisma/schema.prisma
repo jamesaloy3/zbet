@@ -1,0 +1,160 @@
+// StreetPricer database schema.
+//
+// We use SQLite for zero-config local development. To move to Postgres/Supabase
+// later, change `provider` to "postgresql" and set DATABASE_URL accordingly;
+// the model definitions below are portable. A few fields that would ideally be
+// JSON columns are stored as JSON strings so the schema stays SQLite-friendly.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String  @id @default(cuid())
+  displayName String
+  // Optional self-reported market familiarity (free text, e.g. "Austin, TX").
+  location    String?
+  // Anonymous players get a session-bound guest account; `isGuest` flags them.
+  isGuest     Boolean @default(true)
+
+  // --- Aggregate accuracy metrics (denormalized for fast reads) ---
+  totalPredictions      Int     @default(0)
+  scoredPredictions     Int     @default(0)
+  averageAbsoluteError  Float   @default(0)
+  averagePercentageError Float  @default(0)
+  medianPercentageError Float   @default(0)
+  // 0..100 skill score derived from percentage error (see algorithms/scoring).
+  weightedAccuracyScore Float   @default(0)
+  totalScore            Int     @default(0)
+
+  // --- Gamification ---
+  currentStreak Int    @default(0)
+  bestStreak    Int    @default(0)
+  level         Int    @default(1)
+  // JSON string: array of earned badge ids.
+  badges        String @default("[]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  predictions  Prediction[]
+  marketSkills UserMarketSkill[]
+
+  @@index([weightedAccuracyScore])
+  @@index([totalScore])
+}
+
+model Property {
+  id        String @id @default(cuid())
+  address   String
+  latitude  Float?
+  longitude Float?
+  county    String?
+  city      String?
+  state     String?
+  zip       String?
+
+  propertyType  String? // e.g. single_family, condo, townhouse, multi_family
+  bedroomCount  Int?
+  bathroomCount Float?
+  squareFootage Int?
+  lotSize       Int? // square feet
+  yearBuilt     Int?
+
+  lastSaleDate  DateTime?
+  lastSalePrice Int?
+  assessedValue Int?
+
+  publicRecordSource String? // e.g. "seed", "csv:travis_county_2023"
+  // JSON string of Google Street View pano metadata, if fetched.
+  streetViewMeta     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  predictions Prediction[]
+  aggregate   PropertyAggregate?
+
+  @@index([city])
+  @@index([state])
+  @@index([zip])
+  @@index([county])
+}
+
+model Prediction {
+  id         String @id @default(cuid())
+  userId     String
+  propertyId String
+
+  predictedPrice Int
+  rangeMinShown  Int
+  rangeMaxShown  Int
+  rangeStep      Int
+  // Baseline estimate used to build the range shown (for fair evaluation).
+  baselineEstimate Int?
+
+  // Snapshot of the actual price at the moment scoring happened (if known).
+  actualPriceAtScoringTime Int?
+  absoluteError            Int?
+  percentageError          Float?
+  score                    Int?
+  beatCrowd                Boolean?
+
+  // Optional signals.
+  confidence       Int? // 1..5 if implemented
+  timeSpentMs      Int?
+
+  // The market bucket this prediction counted toward (denormalized).
+  marketIdentifier String?
+
+  createdAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([createdAt])
+}
+
+model PropertyAggregate {
+  propertyId String @id
+
+  simpleAveragePrediction   Float?
+  medianPrediction          Float?
+  weightedAveragePrediction Float?
+  numberOfPredictions       Int    @default(0)
+  averageUserSkill          Float?
+  // 0..100 confidence based on sample size + predictor skill dispersion.
+  confidenceScore           Float?
+  // JSON string: histogram buckets [{ label, min, max, count }].
+  predictionDistribution    String?
+  bestPredictorEstimate     Float?
+
+  lastUpdated DateTime @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model UserMarketSkill {
+  id               String @id @default(cuid())
+  userId           String
+  marketIdentifier String // normalized market key, e.g. "TX/Austin" or zip
+
+  numberOfPredictions   Int   @default(0)
+  averagePercentageError Float @default(0)
+  weightedAccuracyScore Float @default(0)
+  rankInMarket          Int?
+
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, marketIdentifier])
+  @@index([marketIdentifier])
+}
